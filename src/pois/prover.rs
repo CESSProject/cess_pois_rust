@@ -34,9 +34,7 @@ use crate::tree::{
     calc_light_mht_with_aux, calc_light_mht_with_bytes, get_path_proof, get_path_proof_with_aux,
     get_root, init_mht_pool, DEFAULT_HASH_SIZE,
 };
-use crate::util::{
-    copy_files, delete_dir, delete_file, read_file_to_buf, read_proof_file,
-};
+use crate::util::{copy_files, delete_dir, delete_file, read_file_to_buf, read_proof_file};
 
 use super::prove::{AccProof, CommitProof, Commits, DeletionProof, MhtProof, SpaceProof};
 
@@ -352,7 +350,9 @@ impl Prover {
             let mut s = self.state.write();
             s.front = front;
             s.rear = rear;
-            self.ctx.generated.store(rear + generated, Ordering::Release);
+            self.ctx
+                .generated
+                .store(rear + generated, Ordering::Release);
             self.ctx.added.store(rear + generated, Ordering::Release);
             self.ctx.commited.store(rear, Ordering::Release);
             s.space -= (s.rear - s.front) * file_size;
@@ -443,9 +443,10 @@ impl Prover {
             (self.ctx.added.load(Ordering::Acquire) - file_num) / s.cluster_size + 1
         };
 
-        if let Err(err) = self.expanders.generate_idle_file_set(
-            &self.id, start, set_len, &idle_path,
-        ) {
+        if let Err(err) = self
+            .expanders
+            .generate_idle_file_set(&self.id, start, set_len, &idle_path)
+        {
             let mut s = self.state.write();
             self.ctx.added.fetch_sub(file_num, Ordering::AcqRel);
             s.space += (file_num + set_len * self.expanders.k) * file_size;
@@ -509,9 +510,7 @@ impl Prover {
         let exp = self.expanders.clone();
         let results: Vec<Result<()>> = starts
             .into_par_iter()
-            .map(|start| {
-                exp.generate_idle_file_set(&id, start, set_len, &idle_path)
-            })
+            .map(|start| exp.generate_idle_file_set(&id, start, set_len, &idle_path))
             .collect();
         let err = results.into_iter().find_map(|r| r.err());
         if let Some(e) = err {
@@ -849,7 +848,11 @@ impl Prover {
             .clone_basic();
         let s = self.state.read();
         let name = Path::new(&cfg.2)
-            .join(format!("{}-{}", SET_DIR_NAME, (cluster - 1) / s.set_len + 1))
+            .join(format!(
+                "{}-{}",
+                SET_DIR_NAME,
+                (cluster - 1) / s.set_len + 1
+            ))
             .join(format!("{}-{}", CLUSTER_DIR_NAME, cluster))
             .join(format!("{}-{}", FILE_NAME, fidx + self.expanders.k));
         read_file_to_buf(&name, buf).with_context(|| "read file labels error")
@@ -865,7 +868,11 @@ impl Prover {
             .clone_basic();
         let s = self.state.read();
         let name = Path::new(&cfg.2)
-            .join(format!("{}-{}", SET_DIR_NAME, (cluster - 1) / s.set_len + 1))
+            .join(format!(
+                "{}-{}",
+                SET_DIR_NAME,
+                (cluster - 1) / s.set_len + 1
+            ))
             .join(format!("{}-{}", CLUSTER_DIR_NAME, cluster))
             .join(format!("{}-{}", AUX_FILE, fidx + self.expanders.k));
         read_file_to_buf(&name, buf).with_context(|| "read aux data error")
@@ -890,13 +897,16 @@ impl Prover {
                 proofs.push(CommitProof::default_empty());
             }
             let fdir = PathBuf::from(&idle_file_path)
-                .join(format!("{}-{}", SET_DIR_NAME, (challenges[i][0] - 1) / set_len + 1))
+                .join(format!(
+                    "{}-{}",
+                    SET_DIR_NAME,
+                    (challenges[i][0] - 1) / set_len + 1
+                ))
                 .join(format!("{}-{}", CLUSTER_DIR_NAME, challenges[i][0]));
             for j in 1..=proofs.len() as i64 {
                 let mut index = challenges[i][j as usize];
                 if j > cluster_size + 1 {
-                    index = proofs[(j - 2) as usize].parents
-                        [challenges[i][j as usize] as usize]
+                    index = proofs[(j - 2) as usize].parents[challenges[i][j as usize] as usize]
                         .index as i64;
                 }
                 let layer = if j < cluster_size + 1 {
@@ -912,7 +922,11 @@ impl Prover {
                     }
                     neighbor = Some(
                         PathBuf::from(&idle_file_path)
-                            .join(format!("{}-{}", SET_DIR_NAME, (challenges[i][0] - 1) / set_len + 1))
+                            .join(format!(
+                                "{}-{}",
+                                SET_DIR_NAME,
+                                (challenges[i][0] - 1) / set_len + 1
+                            ))
                             .join(format!("{}-{}", CLUSTER_DIR_NAME, cid))
                             .join(format!(
                                 "{}-{}",
@@ -991,8 +1005,7 @@ impl Prover {
         let n_bytes = (self.expanders.n as usize) * (HASH_SIZE as usize);
         let mut data = vec![0u8; n_bytes];
         let fpath = fdir.join(format!("{}-{}", FILE_NAME, subfile));
-        read_file_to_buf(&fpath, &mut data)
-            .with_context(|| "generate commit proof error")?;
+        read_file_to_buf(&fpath, &mut data).with_context(|| "generate commit proof error")?;
 
         let mut node_tree = vec![0u8; self.expanders.n as usize * DEFAULT_HASH_SIZE];
         let mut parent_tree = vec![0u8; self.expanders.n as usize * DEFAULT_HASH_SIZE];
@@ -1015,9 +1028,7 @@ impl Prover {
 
         if let Some(neighbor) = neighbor {
             read_file_to_buf(neighbor, &mut pdata)?;
-            let aux_path_str = neighbor
-                .to_string_lossy()
-                .replacen(FILE_NAME, AUX_FILE, 1);
+            let aux_path_str = neighbor.to_string_lossy().replacen(FILE_NAME, AUX_FILE, 1);
             read_file_to_buf(&PathBuf::from(aux_path_str), &mut aux)?;
             proof.elders[0] = self.get_path_proof_with_aux(&aux, &pdata, index, index)?;
         }
@@ -1062,12 +1073,14 @@ impl Prover {
             let mut label = vec![0u8; HASH_SIZE as usize];
             if pi >= subfile_local * self.expanders.n {
                 label.copy_from_slice(
-                    &data[idx as usize * HASH_SIZE as usize..(idx as usize + 1) * HASH_SIZE as usize],
+                    &data[idx as usize * HASH_SIZE as usize
+                        ..(idx as usize + 1) * HASH_SIZE as usize],
                 );
                 path_proof = get_path_proof(&node_tree, &data, idx as usize, HASH_SIZE as usize)?;
             } else {
                 label.copy_from_slice(
-                    &pdata[idx as usize * HASH_SIZE as usize..(idx as usize + 1) * HASH_SIZE as usize],
+                    &pdata[idx as usize * HASH_SIZE as usize
+                        ..(idx as usize + 1) * HASH_SIZE as usize],
                 );
                 path_proof =
                     get_path_proof(&parent_tree, &pdata, idx as usize, HASH_SIZE as usize)?;
@@ -1172,8 +1185,8 @@ impl Prover {
                         let idx = (cidx % exp.n) as usize;
                         let path_proof =
                             get_path_proof_with_aux(&data, &aux, idx, HASH_SIZE as usize)?;
-                        let label = data[idx * HASH_SIZE as usize..(idx + 1) * HASH_SIZE as usize]
-                            .to_vec();
+                        let label =
+                            data[idx * HASH_SIZE as usize..(idx + 1) * HASH_SIZE as usize].to_vec();
                         file_proofs.push(MhtProof {
                             paths: path_proof.path,
                             locs: path_proof.locs,
@@ -1278,17 +1291,28 @@ impl Prover {
                 .clone_basic();
             (s.cluster_size, s.set_len, cfg.3, cfg.2)
         };
-        let dir =
-            Path::new(&idle_file_path).join(format!("{}-{}", SET_DIR_NAME, idx / (cluster_size * set_len) + 1));
+        let dir = Path::new(&idle_file_path).join(format!(
+            "{}-{}",
+            SET_DIR_NAME,
+            idx / (cluster_size * set_len) + 1
+        ));
         let mut i = idx + 1;
         while i <= idx + num {
             for j in 0..self.expanders.k {
                 let name = dir
-                    .join(format!("{}-{}", CLUSTER_DIR_NAME, (i - 1) / cluster_size + 1))
+                    .join(format!(
+                        "{}-{}",
+                        CLUSTER_DIR_NAME,
+                        (i - 1) / cluster_size + 1
+                    ))
                     .join(format!("{}-{}", FILE_NAME, j));
                 let _ = delete_file(&name);
                 let name = dir
-                    .join(format!("{}-{}", CLUSTER_DIR_NAME, (i - 1) / cluster_size + 1))
+                    .join(format!(
+                        "{}-{}",
+                        CLUSTER_DIR_NAME,
+                        (i - 1) / cluster_size + 1
+                    ))
                     .join(format!("{}-{}", AUX_FILE, j));
                 let _ = delete_file(&name);
             }
@@ -1345,7 +1369,8 @@ impl Prover {
         };
         let mut count: i64 = 0;
         let file_total_size = file_size * (self.expanders.k + cluster_size) * 1024 * 1024;
-        let root_size = (set_len * (self.expanders.k + cluster_size) + 1) * DEFAULT_HASH_SIZE as i64;
+        let root_size =
+            (set_len * (self.expanders.k + cluster_size) + 1) * DEFAULT_HASH_SIZE as i64;
 
         if !Path::new(dir).exists() {
             return Ok(0);

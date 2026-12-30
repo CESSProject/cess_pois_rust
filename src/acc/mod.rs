@@ -126,11 +126,7 @@ fn compute_right_acc(g: &BigUint, n: &BigUint, us: &[Vec<u8>]) -> BigUint {
 
 /// Recursively populates the `wit` field of an `AccNode` slice with the
 /// product-of-primes witnesses required for membership proofs.
-pub fn gen_wits_for_acc_nodes(
-    g: &BigUint,
-    n: &BigUint,
-    elems: &mut [multi_level_acc::AccNode],
-) {
+pub fn gen_wits_for_acc_nodes(g: &BigUint, n: &BigUint, elems: &mut [multi_level_acc::AccNode]) {
     let lens = elems.len();
     if lens == 0 {
         return;

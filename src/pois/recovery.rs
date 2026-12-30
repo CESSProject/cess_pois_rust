@@ -93,11 +93,7 @@ impl Prover {
 
     /// Verifies that all sub-accumulator files exist in `[front, rear]`.
     /// Any missing file triggers a recomputation.
-    pub fn check_and_restore_sub_acc_files(
-        self: &Arc<Self>,
-        front: i64,
-        rear: i64,
-    ) -> Result<()> {
+    pub fn check_and_restore_sub_acc_files(self: &Arc<Self>, front: i64, rear: i64) -> Result<()> {
         if front < 0 || front > rear {
             bail!("check and restore sub acc files error: bad front and rear value");
         }
@@ -161,10 +157,7 @@ impl Prover {
 
     /// Reads the aux files for `set_id` and produces the Merkle roots
     /// for each cluster's last `K` files.
-    pub fn check_files_and_get_tree_roots(
-        self: &Arc<Self>,
-        set_id: i64,
-    ) -> Result<Vec<Vec<u8>>> {
+    pub fn check_files_and_get_tree_roots(self: &Arc<Self>, set_id: i64) -> Result<Vec<Vec<u8>>> {
         let (set_len, cluster_size, idle_file_path) = {
             let s = { self.state.read().clone() };
             let cfg = self
@@ -172,8 +165,7 @@ impl Prover {
                 .ok_or_else(|| anyhow!("config not set"))?;
             (s.set_len, s.cluster_size, cfg.2)
         };
-        let files_dir =
-            PathBuf::from(&idle_file_path).join(format!("{}-{}", SET_DIR_NAME, set_id));
+        let files_dir = PathBuf::from(&idle_file_path).join(format!("{}-{}", SET_DIR_NAME, set_id));
         let aux_size = DEFAULT_AUX_SIZE * DEFAULT_HASH_SIZE;
         let mut roots: Vec<Vec<u8>> = Vec::with_capacity(DEFAULT_ELEMS_NUM);
         let mut mht = vec![0u8; aux_size];
