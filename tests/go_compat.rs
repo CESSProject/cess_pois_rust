@@ -70,8 +70,7 @@ fn accdata_json_matches_go() {
 #[test]
 fn witness_node_json_matches_go() {
     // base64("\x01\x02") = "AQI=", "\x03\x04" = "AwQ=", "\x05" = "BQ==", "\x06" = "Bg=="
-    let go_json =
-        r#"{"elem":"AQI=","wit":"AwQ=","acc":{"elem":"BQ==","wit":"Bg==","acc":null}}"#;
+    let go_json = r#"{"elem":"AQI=","wit":"AwQ=","acc":{"elem":"BQ==","wit":"Bg==","acc":null}}"#;
 
     let w: WitnessNode = serde_json::from_str(go_json).expect("deserialize WitnessNode");
     assert_eq!(w.elem, vec![0x01, 0x02]);
@@ -106,8 +105,7 @@ fn commits_json_matches_go() {
 
 #[test]
 fn mhtproof_json_matches_go() {
-    let go_json =
-        r#"{"index":42,"label":"AQI=","paths":["AwQ=","BQY="],"locs":"AAE="}"#;
+    let go_json = r#"{"index":42,"label":"AQI=","paths":["AwQ=","BQY="],"locs":"AAE="}"#;
     let p: MhtProof = serde_json::from_str(go_json).expect("deserialize MhtProof");
     assert_eq!(p.index, 42);
     assert_eq!(p.label, vec![0x01, 0x02]);

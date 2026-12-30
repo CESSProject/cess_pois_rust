@@ -535,7 +535,7 @@ impl Verifier {
         Ok(())
     }
 
-     /// Verifies RSA accumulator insertion proofs.
+    /// Verifies RSA accumulator insertion proofs.
     pub fn verify_acc(&self, id: &[u8], chals: Vec<Vec<i64>>, proof: AccProof) -> Result<()> {
         let id_str = hex::encode(id);
         let cluster_size = self.cluster_size;
@@ -619,6 +619,20 @@ impl Verifier {
             || p_node.record.as_ref().unwrap().rear + 1 < proof.right
         {
             let err = anyhow!("bad proof data");
+            bail!("verify space proofs error: {}", err);
+        }
+        // Every file in [left, right) needs a root, a witness chain and one
+        // Merkle proof per challenge. The loops below run over `roots`, so
+        // without this check an empty or partial proof passed, and a short
+        // inner list panicked on indexing.
+        let files = usize::try_from(proof.right - proof.left).unwrap_or(0);
+        if files == 0
+            || proof.roots.len() != files
+            || proof.wit_chains.len() != files
+            || proof.proofs.len() != files
+            || proof.proofs.iter().any(|p| p.len() != chals.len())
+        {
+            let err = anyhow!("proof does not cover the range");
             bail!("verify space proofs error: {}", err);
         }
         let mut label: Vec<u8> = vec![0; p_node.id.len() + 8 + DEFAULT_HASH_SIZE as usize];

@@ -4,8 +4,8 @@
 //! Run alongside `gocompat/acc_chal.go` — outputs must match line-for-line.
 
 use cess_pois_rust::acc::{generate_acc_from_scratch, RsaKey};
-use cess_pois_rust::expanders::{bytes_to_int64, get_bytes_slice};
 use cess_pois_rust::expanders::generate_idle_file::get_hash;
+use cess_pois_rust::expanders::{bytes_to_int64, get_bytes_slice};
 use num_bigint_dig::BigUint;
 
 fn main() {

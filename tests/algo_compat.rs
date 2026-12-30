@@ -5,9 +5,7 @@
 
 use cess_pois_rust::acc::hash_2_prime::h_prime;
 use cess_pois_rust::acc::{generate_acc, rsa_keygen};
-use cess_pois_rust::expanders::{
-    bytes_to_int64, get_bytes, get_bytes_slice, NodeType,
-};
+use cess_pois_rust::expanders::{bytes_to_int64, get_bytes, get_bytes_slice, NodeType};
 use cess_pois_rust::tree::{
     calc_light_mht_with_bytes, get_path_proof, get_root, verify_path_proof, DEFAULT_HASH_SIZE,
 };

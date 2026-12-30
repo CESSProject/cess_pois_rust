@@ -53,7 +53,10 @@ fn backup_path(dir: &str, index: i64) -> PathBuf {
 
 /// Writes a sub-accumulator to disk as JSON.
 pub fn save_acc_data(dir: &str, index: i64, elems: Vec<Vec<u8>>, wits: Vec<Vec<u8>>) -> Result<()> {
-    let data = AccData { values: elems, wits };
+    let data = AccData {
+        values: elems,
+        wits,
+    };
     let bytes = serde_json::to_vec(&data).with_context(|| "save element data error")?;
     save_file(acc_path(dir, index), &bytes).with_context(|| "save element data error")
 }
@@ -70,8 +73,7 @@ pub fn read_backup(dir: &str, index: i64) -> Result<AccData> {
 
 fn read_data(path: &Path) -> Result<AccData> {
     let data = read_file(path).with_context(|| "read element data error")?;
-    let acc: AccData =
-        serde_json::from_slice(&data).with_context(|| "read element data error")?;
+    let acc: AccData = serde_json::from_slice(&data).with_context(|| "read element data error")?;
     Ok(acc)
 }
 

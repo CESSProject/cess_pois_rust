@@ -102,12 +102,7 @@ pub fn make_proof_dir<P: AsRef<Path>>(dir: P) -> Result<()> {
 ///
 /// Replaces Go's channel-based `calcNodesParents` goroutine — since each
 /// parent computation is CPU-local and independent we just batch them up.
-fn calc_layer_parents(
-    expanders: &Expanders,
-    layer: i64,
-    miner_id: &[u8],
-    count: i64,
-) -> Vec<Node> {
+fn calc_layer_parents(expanders: &Expanders, layer: i64, miner_id: &[u8], count: i64) -> Vec<Node> {
     let logical_layer = if layer >= expanders.k {
         expanders.k
     } else {
@@ -115,10 +110,8 @@ fn calc_layer_parents(
     };
     let mut nodes = Vec::with_capacity(expanders.n as usize);
     for j in 0..expanders.n {
-        let mut node = Node::with_capacity(
-            (j + logical_layer * expanders.n) as NodeType,
-            expanders.d,
-        );
+        let mut node =
+            Node::with_capacity((j + logical_layer * expanders.n) as NodeType, expanders.d);
         calc_parents(expanders, &mut node, miner_id, count, layer);
         nodes.push(node);
     }
@@ -164,7 +157,8 @@ impl Expanders {
 
         // ----- directory layout -----
         let mut clusters: Vec<i64> = Vec::with_capacity(size as usize);
-        let set_dir = PathBuf::from(root_dir).join(format!("{}-{}", SET_DIR_NAME, (start + size) / size));
+        let set_dir =
+            PathBuf::from(root_dir).join(format!("{}-{}", SET_DIR_NAME, (start + size) / size));
         for i in start..start + size {
             let dir = set_dir.join(format!("{}-{}", CLUSTER_DIR_NAME, i));
             make_proof_dir(&dir).with_context(|| "generate idle file error")?;
@@ -209,10 +203,7 @@ impl Expanders {
                 if i >= self.k {
                     logical_layer = self.k;
                     let file_id = (clusters[j] - 1) * file_num + i - self.k + 1;
-                    copy_data(
-                        &mut label[miner_id.len() + 8..],
-                        &[&get_bytes(file_id)],
-                    );
+                    copy_data(&mut label[miner_id.len() + 8..], &[&get_bytes(file_id)]);
                     read_elders_data(self, &set_dir, i, j, &mut elders, &clusters)?;
                 }
 

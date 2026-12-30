@@ -26,9 +26,7 @@ use super::file_manage::{
     save_acc_data, AccData, DEFAULT_ELEMS_NUM, DEFAULT_LEVEL, DEFAULT_PATH,
 };
 use super::hash_2_prime::h_prime;
-use super::{
-    gen_wits_for_acc_nodes, generate_acc, generate_witness, RsaKey,
-};
+use super::{gen_wits_for_acc_nodes, generate_acc, generate_witness, RsaKey};
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -221,7 +219,8 @@ impl MutiLevelAcc {
         }
         let snap = inner.snapshot.clone().unwrap();
         if inner.deleted != snap.deleted {
-            if recovery_acc_data(&self.file_path, (inner.deleted / DEFAULT_ELEMS_NUM) as i64).is_err()
+            if recovery_acc_data(&self.file_path, (inner.deleted / DEFAULT_ELEMS_NUM) as i64)
+                .is_err()
             {
                 return false;
             }
@@ -294,7 +293,8 @@ impl MutiLevelAcc {
         }
         gen_wits_for_acc_nodes(&self.key.g, &self.key.n, &mut node.children);
         let last = &node.children[lens - 1];
-        node.value = generate_acc(&self.key, &last.wit, vec![last.value.clone()]).unwrap_or_default();
+        node.value =
+            generate_acc(&self.key, &last.wit, vec![last.value.clone()]).unwrap_or_default();
     }
 
     /// Inserts a constructed sub-accumulator into the tree.
@@ -320,7 +320,9 @@ impl MutiLevelAcc {
         }
 
         let curr_count = inner.curr_count;
-        let parent_children_len = inner.accs.children[inner.accs.children.len() - 1].children.len();
+        let parent_children_len = inner.accs.children[inner.accs.children.len() - 1]
+            .children
+            .len();
         if curr_count > 0 && curr_count < DEFAULT_ELEMS_NUM {
             inner.elem_nums += sub_acc.len - curr_count;
             let parent_idx = inner.accs.children.len() - 1;
@@ -329,7 +331,9 @@ impl MutiLevelAcc {
         } else if parent_children_len + 1 <= DEFAULT_ELEMS_NUM {
             inner.elem_nums += sub_acc.len;
             let parent_idx = inner.accs.children.len() - 1;
-            inner.accs.children[parent_idx].children.push(sub_acc.clone());
+            inner.accs.children[parent_idx]
+                .children
+                .push(sub_acc.clone());
         } else {
             inner.elem_nums += sub_acc.len;
             let new_parent = AccNode {
@@ -368,7 +372,9 @@ impl MutiLevelAcc {
             return;
         }
         let curr_count = inner.curr_count;
-        let parent_children_len = inner.accs.children[inner.accs.children.len() - 1].children.len();
+        let parent_children_len = inner.accs.children[inner.accs.children.len() - 1]
+            .children
+            .len();
         if curr_count > 0 && curr_count < DEFAULT_ELEMS_NUM {
             inner.elem_nums += sub_acc.len - curr_count;
             let parent_idx = inner.accs.children.len() - 1;
@@ -377,7 +383,9 @@ impl MutiLevelAcc {
         } else if parent_children_len + 1 <= DEFAULT_ELEMS_NUM {
             inner.elem_nums += sub_acc.len;
             let parent_idx = inner.accs.children.len() - 1;
-            inner.accs.children[parent_idx].children.push(sub_acc.clone());
+            inner.accs.children[parent_idx]
+                .children
+                .push(sub_acc.clone());
         } else {
             inner.elem_nums += sub_acc.len;
             let new_parent = AccNode {
@@ -391,7 +399,11 @@ impl MutiLevelAcc {
     }
 
     /// Adds `elems` to the bottom-level sub-accumulator.
-    fn add_elements_inner(&self, inner: &mut MutiLevelAccInner, elems: Vec<Vec<u8>>) -> Result<AccNode> {
+    fn add_elements_inner(
+        &self,
+        inner: &mut MutiLevelAccInner,
+        elems: Vec<Vec<u8>>,
+    ) -> Result<AccNode> {
         let mut data: AccData;
         if inner.curr_count > 0 && inner.curr_count < DEFAULT_ELEMS_NUM {
             let index = ((inner.deleted + inner.elem_nums - 1) / DEFAULT_ELEMS_NUM) as i64;
@@ -415,8 +427,13 @@ impl MutiLevelAcc {
 
         let index =
             ((inner.deleted + inner.elem_nums + elems.len() - 1) / DEFAULT_ELEMS_NUM) as i64;
-        save_acc_data(&self.file_path, index, data.values.clone(), data.wits.clone())
-            .with_context(|| "add elements to sub acc error")?;
+        save_acc_data(
+            &self.file_path,
+            index,
+            data.values.clone(),
+            data.wits.clone(),
+        )
+        .with_context(|| "add elements to sub acc error")?;
 
         Ok(AccNode {
             value,
@@ -446,8 +463,7 @@ impl MutiLevelAcc {
         let mut inner = self.inner.write();
         let lens = elems.len();
         if lens == 0
-            || (inner.curr_count < DEFAULT_ELEMS_NUM
-                && lens + inner.curr_count > DEFAULT_ELEMS_NUM)
+            || (inner.curr_count < DEFAULT_ELEMS_NUM && lens + inner.curr_count > DEFAULT_ELEMS_NUM)
         {
             bail!("add elements error: illegal number of elements");
         }
@@ -467,16 +483,20 @@ impl MutiLevelAcc {
             bail!("delete elements error: illegal number of elements");
         }
 
-        let mut data = read_acc_data(&self.file_path, index)
-            .with_context(|| "delete elements error")?;
-        backup_acc_data(&self.file_path, index)
-            .with_context(|| "delete elements error")?;
+        let mut data =
+            read_acc_data(&self.file_path, index).with_context(|| "delete elements error")?;
+        backup_acc_data(&self.file_path, index).with_context(|| "delete elements error")?;
 
         if num < data.values.len() {
             data.values = data.values[num..].to_vec();
             data.wits = generate_witness(&self.key.g, &self.key.n, &data.values);
-            save_acc_data(&self.file_path, index, data.values.clone(), data.wits.clone())
-                .with_context(|| "delete elements error")?;
+            save_acc_data(
+                &self.file_path,
+                index,
+                data.values.clone(),
+                data.wits.clone(),
+            )
+            .with_context(|| "delete elements error")?;
             // Recompute the affected leaf's value.
             let leaf = &mut inner.accs.children[0].children[0];
             leaf.len -= num;
@@ -488,8 +508,7 @@ impl MutiLevelAcc {
             )
             .unwrap_or_default();
         } else {
-            delete_acc_data(&self.file_path, index)
-                .with_context(|| "delete elements error")?;
+            delete_acc_data(&self.file_path, index).with_context(|| "delete elements error")?;
             // Remove the now-empty leaf and possibly its parent.
             inner.accs.children[0].children.remove(0);
             let new_len = inner.accs.children[0].children.len();
@@ -610,10 +629,7 @@ impl MutiLevelAcc {
     }
 
     /// Deletes `num` elements and produces a deletion proof.
-    pub fn delete_elements_and_proof(
-        &self,
-        num: usize,
-    ) -> Result<(WitnessNode, Vec<Vec<u8>>)> {
+    pub fn delete_elements_and_proof(&self, num: usize) -> Result<(WitnessNode, Vec<Vec<u8>>)> {
         {
             let inner = self.inner.read();
             if inner.elem_nums == 0 {
@@ -665,7 +681,9 @@ impl MutiLevelAcc {
                 break;
             }
             if p.len < q.len {
-                for i in (0..DEFAULT_LEVEL - count - 1).rev() {
+                // Every level below this one lost its last child, the leaf included,
+                // so each of them, level 0 too, becomes the empty value g.
+                for i in (0..DEFAULT_LEVEL - count).rev() {
                     accs[i] = self.key.g.to_bytes_be();
                 }
                 break;
@@ -759,9 +777,8 @@ impl Drop for UpdateGuard<'_> {
 // ---------------------------------------------------------------------------
 
 fn build_witness_chain(snap: &AccSnapshot, mut index: i64, data: &AccData) -> Result<WitnessNode> {
-    let idx_in_file =
-        ((index - (DEFAULT_ELEMS_NUM as i64 - data.values.len() as i64) - 1) % DEFAULT_ELEMS_NUM as i64)
-            as usize;
+    let idx_in_file = ((index - (DEFAULT_ELEMS_NUM as i64 - data.values.len() as i64) - 1)
+        % DEFAULT_ELEMS_NUM as i64) as usize;
     index -= (snap.deleted - snap.deleted % DEFAULT_ELEMS_NUM) as i64;
 
     let mut p = &snap.accs;
@@ -828,7 +845,9 @@ pub fn verify_insert_update(
     accs: Vec<Vec<u8>>,
     acc: Vec<u8>,
 ) -> bool {
-    if exist.is_none() || elems.is_empty() || accs.len() < DEFAULT_LEVEL {
+    // The caller stores the last acc_path entry as the new accumulator, so every
+    // entry must be checked: exactly one per level.
+    if exist.is_none() || elems.is_empty() || accs.len() != DEFAULT_LEVEL {
         return false;
     }
     let mut p = exist.clone().unwrap().as_ref().clone();
@@ -847,11 +866,28 @@ pub fn verify_insert_update(
     let mut count = 1usize;
     let mut p = *exist.unwrap();
     while p.acc.is_some() {
+        // A chain with more links than levels cannot be honest. Reject it here
+        // instead of reading past the end of acc_path.
+        if count >= DEFAULT_LEVEL {
+            return false;
+        }
         let sub_acc = generate_acc(&key, &p.wit, vec![accs[count - 1].clone()]);
         if !sub_acc.eq(&Some(accs[count].clone())) {
             return false;
         }
         p = *p.acc.unwrap();
+        count += 1;
+    }
+    // A first insertion into an empty accumulator gives a chain with no parent
+    // entries, so the loop above checks nothing past the leaf. Every level above
+    // it is then new, and its value must be g raised to the prime of the level
+    // below. Without this, any middle and top value would be accepted.
+    let g = key.g.to_bytes_be();
+    while count < DEFAULT_LEVEL {
+        let up = generate_acc(&key, &g, vec![accs[count - 1].clone()]);
+        if !up.eq(&Some(accs[count].clone())) {
+            return false;
+        }
         count += 1;
     }
     true
@@ -864,11 +900,19 @@ pub fn verify_mutilevel_acc_for_batch(
     wits: Vec<WitnessNode>,
     acc: &[u8],
 ) -> bool {
+    // An empty batch proves nothing, so it must not verify.
+    if wits.is_empty() {
+        return false;
+    }
     let mut sub_acc: Option<Vec<u8>> = None;
     let default_elems_num = DEFAULT_ELEMS_NUM as i64;
     for (i, witness) in wits.iter().enumerate() {
         if let Some(sa) = &sub_acc {
-            let parent_elem = witness.acc.as_ref().map(|b| b.elem.clone()).unwrap_or_default();
+            let parent_elem = witness
+                .acc
+                .as_ref()
+                .map(|b| b.elem.clone())
+                .unwrap_or_default();
             if parent_elem != *sa {
                 return false;
             }
@@ -880,18 +924,17 @@ pub fn verify_mutilevel_acc_for_batch(
             sub_acc = None;
             continue;
         }
+        // Inside a leaf every witness must name its leaf accumulator. Reject a
+        // missing one instead of panicking on it.
+        let Some(parent) = witness.acc.as_ref() else {
+            return false;
+        };
         let mut rng = rand::thread_rng();
-        if rng.gen_range(0..100) < 20
-            && !verify_acc(
-                key,
-                &witness.acc.as_ref().unwrap().elem,
-                &witness.elem,
-                &witness.wit,
-            )
+        if rng.gen_range(0..100) < 20 && !verify_acc(key, &parent.elem, &witness.elem, &witness.wit)
         {
             return false;
         }
-        sub_acc = witness.acc.as_ref().map(|b| b.elem.clone());
+        sub_acc = Some(parent.elem.clone());
     }
     true
 }
@@ -904,7 +947,9 @@ pub fn verify_delete_update(
     accs: Vec<Vec<u8>>,
     acc: &[u8],
 ) -> bool {
-    if elems.is_empty() || accs.len() < DEFAULT_LEVEL {
+    // As for insertion, the last entry becomes the new accumulator, so acc_path
+    // must hold exactly one checked entry per level.
+    if elems.is_empty() || accs.len() != DEFAULT_LEVEL {
         return false;
     }
     if !verify_mutilevel_acc(&key, Some(exist), acc) {
@@ -917,6 +962,9 @@ pub fn verify_delete_update(
     let mut p = exist;
     let mut count = 1usize;
     while p.acc.is_some() {
+        if count >= DEFAULT_LEVEL {
+            return false;
+        }
         if accs[count - 1].eq(&key.g.to_bytes_be()) {
             sub_acc = Some(p.wit.clone());
         } else {

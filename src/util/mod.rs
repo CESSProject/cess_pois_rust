@@ -22,8 +22,7 @@ use num_bigint_dig::BigUint;
 use rand::Rng;
 use sysinfo::Disks;
 
-const CHARS: &[u8] =
-    b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
+const CHARS: &[u8] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
 
 /// Copies multiple byte slices sequentially into a target buffer.
 ///
@@ -203,8 +202,12 @@ pub fn get_dir_free_space<P: AsRef<Path>>(dir: P) -> Result<u64> {
             }
         }
     }
-    best.map(|(_, free)| free)
-        .ok_or_else(|| anyhow!("could not find a disk containing {}", dir.as_ref().display()))
+    best.map(|(_, free)| free).ok_or_else(|| {
+        anyhow!(
+            "could not find a disk containing {}",
+            dir.as_ref().display()
+        )
+    })
 }
 
 /// Parses an RSA accumulator key from a file (see `get_key_from_bytes`).
