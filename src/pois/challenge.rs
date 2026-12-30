@@ -18,6 +18,9 @@ use crate::expanders::{self, generate_idle_file::get_hash};
 use crate::pois::prover::{Prover, DEFAULT_CHAL_GROUP_NUM};
 use std::sync::Arc;
 
+/// Size of the prior-proof hash slot at the end of the round hash input.
+const PRIOR_HASH_SIZE: usize = 32;
+
 impl Prover {
     /// Builds a per-(prover, TEE, challenge) stateful closure that returns
     /// the `(left, right)` file-index window for each challenge round.
@@ -101,11 +104,14 @@ pub fn new_challenge_handle(
 ) -> Option<impl FnMut(&[u8], i64, i64) -> bool> {
     let bytes_chal = expanders::get_bytes_slice(chal);
     let front_size = miner_id.len() + tee_id.len() + bytes_chal.len();
-    let mut source = Vec::with_capacity(front_size + 64);
+    // The hash slot is 32 bytes, the same as the prover and the Go reference.
+    // A 64-byte slot changes every hash, so the first round never matched and
+    // a 32-byte prior hash made copy_from_slice panic in the second round.
+    let mut source = Vec::with_capacity(front_size + PRIOR_HASH_SIZE);
     source.extend_from_slice(miner_id);
     source.extend_from_slice(tee_id);
     source.extend_from_slice(&bytes_chal);
-    source.extend_from_slice(&[0; 64]);
+    source.extend_from_slice(&[0; PRIOR_HASH_SIZE]);
 
     let file_num: i64 = 256;
     let group_size: i64 = 16;
@@ -119,9 +125,9 @@ pub fn new_challenge_handle(
     }
 
     Some(move |prior_hash: &[u8], left: i64, right: i64| -> bool {
-        if !prior_hash.is_empty() {
-            source[front_size..].copy_from_slice(prior_hash);
-        }
+        // Copy at most 32 bytes, like Go's copy(), so a longer hash cannot panic.
+        let n = prior_hash.len().min(PRIOR_HASH_SIZE);
+        source[front_size..front_size + n].copy_from_slice(&prior_hash[..n]);
         let mut max = group_size - 1;
         if count == total - 1 {
             max = rear / file_num - (start + count * group_size)
@@ -134,7 +140,9 @@ pub fn new_challenge_handle(
         let v = expanders::bytes_to_int64(&hash, max.max(1));
         let mut l = (start + count * group_size + v) * file_num + 1;
         let r = ((l - 1) / file_num + 1) * file_num + 1;
-        if l < front {
+        // `<=` as in the prover above and in ceseal. With `<`, a round that
+        // starts exactly at `front` expected a deleted file.
+        if l <= front {
             l = front + 1;
         }
         count += 1;
